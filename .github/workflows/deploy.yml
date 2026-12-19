@@ -77,3 +77,11 @@ jobs:
 
       - name: Install dependencies and cron job
         run: ssh vm "bash $APP_DIR/deploy/setup_vm.sh"
+
+      # Run the picker once right after deploying (cron keeps its own schedule).
+      # Output still goes to the VM log; only this run's lines are echoed here.
+      - name: Run picker now
+        run: |
+          ssh vm "cd $APP_DIR && log=logs/\$(date -u +%F).log && mkdir -p logs \
+            && start=\$(( \$(cat \$log 2>/dev/null | wc -l) + 1 )) \
+            ; deploy/run.sh; code=\$?; tail -n +\$start \$log; exit \$code"

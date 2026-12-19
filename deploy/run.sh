@@ -12,11 +12,12 @@ mkdir -p logs
 # Everything printed from here on goes to one log file per day.
 exec >>"logs/$(date -u +%F).log" 2>&1
 
-# Never let two runs overlap (it would send duplicate Telegram messages).
+# Lock: if a run (cron or deploy) is already in progress, skip this one,
+# so the Telegram channel never gets the same list twice.
 exec 9>logs/.lock
 if ! flock -n 9; then
   echo "$(date -u '+%F %T') UTC another run is in progress, skipping"
-  exit 1
+  exit 0
 fi
 
 export PYTHONUNBUFFERED=1 PYTHONIOENCODING=utf-8
