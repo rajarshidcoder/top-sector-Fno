@@ -1,0 +1,79 @@
+name: Deploy to VM
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vm-top-sector-fno
+  cancel-in-progress: false
+
+env:
+  APP_DIR: top-sector-Fno   # folder in the VM user's home
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Check code before deploying
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          python -m py_compile *.py
+          bash -n deploy/run.sh
+          bash -n deploy/setup_vm.sh
+          for key in TELEGRAM_BOT_TOKEN TELEGRAM_CHANNEL_ID CRON_SCHEDULE; do
+            printf '%s\n' "$ENV_FILE" | grep -q "^$key=" || { echo "ENV_FILE secret is missing $key"; exit 1; }
+          done
+
+      - name: Configure SSH
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+        run: |
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vm
+            HostName $SSH_HOST
+            User $SSH_USER
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+            ConnectTimeout 20
+          EOF
+
+      - name: Copy code to VM
+        run: |
+          ssh vm 'command -v rsync >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq rsync; }'
+          rsync -az --delete \
+            --exclude .git --exclude .github --exclude .venv --exclude .env \
+            --exclude logs --exclude __pycache__ \
+            ./ "vm:$APP_DIR/"
+
+      - name: Copy .env to VM
+        env:
+          ENV_FILE: ${{ secrets.ENV_FILE }}
+        run: |
+          printf '%s\n' "$ENV_FILE" | ssh vm "umask 077; cat > $APP_DIR/.env"
+
+      - name: Install dependencies and cron job
+        run: ssh vm "bash $APP_DIR/deploy/setup_vm.sh"
