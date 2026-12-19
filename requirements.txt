@@ -1,0 +1,4 @@
+jugaad-data
+nsepython
+python-telegram-bot
+python-dotenv
