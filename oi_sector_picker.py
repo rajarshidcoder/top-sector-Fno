@@ -240,7 +240,7 @@ def refined_table(results: list) -> str:
 
     for i, r in enumerate(results, 1):
         symbol = f"*{r['symbol']}" if r["desirable"] else r["symbol"]
-        lines.append(f"{i:>w} {symbol:<12}{r['cmp']:>10.2f} {sector_label(r['sectors'])}")
+        lines.append(f"{i:>2} {symbol:<12}{r['cmp']:>10.2f} {sector_label(r['sectors'])}")
     return "\n".join(lines)
 
 
