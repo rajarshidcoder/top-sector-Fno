@@ -234,12 +234,13 @@ def print_report(results: list) -> list:
 
 
 def refined_table(results: list) -> str:
-    """Compact table of the Step 4 stocks (same ranking), shared by console and Telegram."""
-    header = f"{'SL NO':>5}  {'SYMBOL':<12}{'CMP':>10}  {'DESIRABLE':^11}  SECTOR"
-    lines = [header, "-" * (len(header) + 16)]
+    """Compact stock table for console and Telegram."""
+    header = f"{'#':>2} {'SYMBOL':<12}{'LTP':>10} SECTOR"
+    lines = [header, "-" * len(header)]
+
     for i, r in enumerate(results, 1):
-        mark = "✔" if r["desirable"] else ""
-        lines.append(f"{i:>5}  {r['symbol']:<12}{r['cmp']:>10.2f}  {mark:^11}  {sector_label(r['sectors'])}")
+        symbol = f"*{r['symbol']}" if r["desirable"] else r["symbol"]
+        lines.append(f"{i:>w} {symbol:<12}{r['cmp']:>10.2f} {sector_label(r['sectors'])}")
     return "\n".join(lines)
 
 
