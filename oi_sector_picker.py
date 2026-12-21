@@ -270,7 +270,7 @@ def send_to_telegram(results: list) -> None:
     if results:
         body = (
             f"Expiry: {results[0]['expiry']} | DIFF within ±{DIFF_PCT_BAND:g}%\n"
-            f"✔ = Max CALL OI ≥ {CALL_FAR_PCT:g}% above CMP\n\n"
+            f"* = Max CALL OI ≥ {CALL_FAR_PCT:g}% above CMP\n\n"
             f"<pre>{html.escape(refined_table(results))}</pre>"
         )
     else:
